@@ -28,6 +28,58 @@
       มาใส่ในไฟล์ index.html ก่อนใช้งาน
     </div>
 
+    <!-- Login Panel -->
+    <div id="loginPanel" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 max-w-md mx-auto">
+      <h2 class="text-xl font-semibold text-slate-800 mb-2">เข้าสู่ระบบ IT Store</h2>
+      <p class="text-sm text-slate-500 mb-4">กรุณาเข้าสู่ระบบด้วย Email และ Password</p>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1" for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" required autocomplete="username"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <p id="loginError" class="hidden text-sm text-red-600"></p>
+        <button id="loginBtn" type="submit"
+          class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium">เข้าสู่ระบบ</button>
+      </form>
+
+      <div class="mt-5 border-t border-slate-200 pt-4 text-center">
+        <p class="text-sm text-slate-500">ยังไม่มีบัญชี?</p>
+        <button id="showRegisterBtn" type="button" class="mt-1 text-indigo-600 hover:underline font-medium">สมัครสมาชิก</button>
+      </div>
+
+      <form id="registerForm" class="hidden mt-5 border-t border-slate-200 pt-5 space-y-4">
+        <h3 class="font-semibold text-slate-800">สมัครสมาชิก IT Store</h3>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="registerEmail">Email</label>
+          <input id="registerEmail" type="email" required autocomplete="email"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="registerPassword">Password (อย่างน้อย 6 ตัวอักษร)</label>
+          <input id="registerPassword" type="password" required minlength="6" autocomplete="new-password"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="registerPasswordConfirm">ยืนยัน Password</label>
+          <input id="registerPasswordConfirm" type="password" required minlength="6" autocomplete="new-password"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        </div>
+        <p id="registerError" class="hidden text-sm text-red-600"></p>
+        <button id="registerBtn" type="submit"
+          class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium">สร้างบัญชี</button>
+        <button id="showLoginBtn" type="button" class="w-full text-sm text-indigo-600 hover:underline">กลับไปเข้าสู่ระบบ</button>
+      </form>
+    </div>
+
+    <!-- Management UI: visible only after authentication -->
+    <div id="managementPanel" class="hidden space-y-6">
+
     <!-- Header -->
     <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
 
@@ -53,8 +105,12 @@
           </p>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm text-slate-600">เข้าสู่ระบบ: <strong id="currentUserEmail"></strong></span>
+          <button id="logoutBtn" type="button"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">
+            ออกจากระบบ
+          </button>
           <button id="loadSampleBtn"
             type="button"
             class="px-4 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-medium">
@@ -194,6 +250,7 @@
 
       </div>
     </div>
+    </div><!-- /managementPanel -->
   </div>
 
   <!-- Firebase -->
@@ -201,6 +258,15 @@
 
     import { initializeApp } from
       "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from
+      "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
     import {
       getFirestore,
@@ -259,6 +325,7 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    const auth = getAuth(app);
 
     // Collection สำหรับเก็บสินค้า
     const productsCol = collection(db, "products");
@@ -267,6 +334,19 @@
     // ========================================
     // 3. DOM Elements
     // ========================================
+
+    const loginForm = document.getElementById("loginForm");
+    const loginPanel = document.getElementById("loginPanel");
+    const managementPanel = document.getElementById("managementPanel");
+    const loginError = document.getElementById("loginError");
+    const loginBtn = document.getElementById("loginBtn");
+    const registerForm = document.getElementById("registerForm");
+    const registerError = document.getElementById("registerError");
+    const registerBtn = document.getElementById("registerBtn");
+    const showRegisterBtn = document.getElementById("showRegisterBtn");
+    const showLoginBtn = document.getElementById("showLoginBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const currentUserEmail = document.getElementById("currentUserEmail");
 
     const productForm = document.getElementById("productForm");
     const productList = document.getElementById("productList");
@@ -328,6 +408,14 @@
     }
 
 
+    function requireSignedIn() {
+      if (!auth.currentUser) {
+        alert("กรุณาเข้าสู่ระบบก่อนใช้งาน");
+        return false;
+      }
+      return true;
+    }
+
     // ========================================
     // 5. CREATE — Add Product
     // ========================================
@@ -335,6 +423,7 @@
     productForm.addEventListener("submit", async (e) => {
 
       e.preventDefault();
+      if (!requireSignedIn()) return;
 
       try {
 
@@ -394,32 +483,144 @@
     // 6. READ — Real-time Listener
     // ========================================
 
-    const q = query(
-      productsCol,
-      orderBy("created_at", "desc")
-    );
+    let unsubscribeProducts = null;
 
-    onSnapshot(q, (snapshot) => {
+    function startProductsListener() {
+      if (unsubscribeProducts) return;
 
-      allProducts = snapshot.docs.map(d => ({
-        id: d.id,
-        ...d.data()
-      }));
+      const q = query(productsCol, orderBy("created_at", "desc"));
 
-      totalCount.textContent = allProducts.length;
+      unsubscribeProducts = onSnapshot(q, (snapshot) => {
+        allProducts = snapshot.docs.map(d => ({
+          id: d.id,
+          ...d.data()
+        }));
 
-      renderProducts();
+        totalCount.textContent = allProducts.length;
+        renderProducts();
+      }, (error) => {
+        console.error(error);
+        productList.innerHTML = `
+          <div class="text-center text-red-500">
+            ไม่สามารถอ่านข้อมูลได้ กรุณาตรวจสอบ Firebase Rules
+          </div>
+        `;
+      });
+    }
 
-    }, (error) => {
-
-      console.error(error);
-
+    function stopProductsListener() {
+      if (unsubscribeProducts) {
+        unsubscribeProducts();
+        unsubscribeProducts = null;
+      }
+      allProducts = [];
+      totalCount.textContent = "0";
       productList.innerHTML = `
-        <div class="text-center text-red-500">
-          ไม่สามารถอ่านข้อมูลได้ กรุณาตรวจสอบ Firebase Rules
+        <div class="text-center text-slate-400 py-6">
+          กรุณาเข้าสู่ระบบเพื่อดูสินค้า
         </div>
       `;
+    }
 
+    // Login
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.classList.add("hidden");
+      loginBtn.disabled = true;
+      loginBtn.textContent = "กำลังเข้าสู่ระบบ...";
+
+      try {
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        await signInWithEmailAndPassword(auth, email, password);
+        loginForm.reset();
+      } catch (error) {
+        console.error(error);
+        loginError.textContent = "เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบ Email และ Password";
+        loginError.classList.remove("hidden");
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "เข้าสู่ระบบ";
+      }
+    });
+
+    // Toggle between Login and Register forms
+    showRegisterBtn.addEventListener("click", () => {
+      loginForm.classList.add("hidden");
+      showRegisterBtn.classList.add("hidden");
+      registerForm.classList.remove("hidden");
+      loginError.classList.add("hidden");
+      registerError.classList.add("hidden");
+    });
+
+    showLoginBtn.addEventListener("click", () => {
+      registerForm.classList.add("hidden");
+      loginForm.classList.remove("hidden");
+      showRegisterBtn.classList.remove("hidden");
+      registerError.classList.add("hidden");
+    });
+
+    // Register new account with Firebase Authentication
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      registerError.classList.add("hidden");
+
+      const email = document.getElementById("registerEmail").value.trim();
+      const password = document.getElementById("registerPassword").value;
+      const confirmPassword = document.getElementById("registerPasswordConfirm").value;
+
+      if (password !== confirmPassword) {
+        registerError.textContent = "รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน";
+        registerError.classList.remove("hidden");
+        return;
+      }
+
+      registerBtn.disabled = true;
+      registerBtn.textContent = "กำลังสร้างบัญชี...";
+
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        registerForm.reset();
+        // Firebase signs the new user in automatically; onAuthStateChanged
+        // will show the management screen and start the products listener.
+      } catch (error) {
+        console.error(error);
+        const messages = {
+          "auth/email-already-in-use": "อีเมลนี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบ",
+          "auth/invalid-email": "รูปแบบอีเมลไม่ถูกต้อง",
+          "auth/weak-password": "รหัสผ่านไม่ปลอดภัย กรุณาใช้รหัสผ่านที่ยาวขึ้น"
+        };
+        registerError.textContent = messages[error.code] || "สมัครสมาชิกไม่สำเร็จ กรุณาตรวจสอบข้อมูลและการตั้งค่า Firebase";
+        registerError.classList.remove("hidden");
+      } finally {
+        registerBtn.disabled = false;
+        registerBtn.textContent = "สร้างบัญชี";
+      }
+    });
+
+    // Logout
+    logoutBtn.addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+      } catch (error) {
+        console.error(error);
+        alert("ออกจากระบบไม่สำเร็จ: " + error.message);
+      }
+    });
+
+    // Auth state controls UI and Firestore listener
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loginPanel.classList.add("hidden");
+        managementPanel.classList.remove("hidden");
+        currentUserEmail.textContent = user.email || user.uid;
+        startProductsListener();
+      } else {
+        stopProductsListener();
+        managementPanel.classList.add("hidden");
+        loginPanel.classList.remove("hidden");
+        currentUserEmail.textContent = "";
+      }
     });
 
 
@@ -532,6 +733,7 @@
     // ========================================
 
     async function editProduct(id) {
+      if (!requireSignedIn()) return;
 
       const item = allProducts.find(p => p.id === id);
 
@@ -600,6 +802,7 @@
     // ========================================
 
     async function deleteProduct(id) {
+      if (!requireSignedIn()) return;
 
       const item = allProducts.find(p => p.id === id);
 
@@ -653,6 +856,7 @@
     // ========================================
 
     loadSampleBtn.addEventListener("click", async () => {
+      if (!requireSignedIn()) return;
 
       const confirmed = confirm(
         "ต้องการเพิ่มข้อมูลสินค้าตัวอย่างหรือไม่?"
@@ -726,6 +930,7 @@
     // ========================================
 
     clearBtn.addEventListener("click", async () => {
+      if (!requireSignedIn()) return;
 
       if (allProducts.length === 0) {
         alert("ไม่มีข้อมูลให้ลบ");
